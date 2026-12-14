@@ -4,35 +4,47 @@ Complete guide for using Superpowers with [OpenCode.ai](https://opencode.ai).
 
 ## Installation
 
-OpenCode V2 requires version 2.0.4 or later.
+OpenCode V2 requires version 2.0.4 or later. For a local-only installation,
+use the V2 local directory configuration below. The Git-backed examples
+fetch from GitHub.
 
-### OpenCode V1
+### Local OpenCode V2 (2.0.4 or later)
 
-Use the existing V1 plugin configuration:
-
-```json
-{
-  "plugin": ["superpowers@git+https://github.com/obra/superpowers.git"]
-}
-```
-
-### OpenCode V2 (2.0.4 or later)
-
-Use the V2 plugin configuration:
+Point `plugins` at the absolute path of the reviewed checkout directory
+containing `index.js`:
 
 ```json
 {
-  "plugins": ["superpowers@git+https://github.com/obra/superpowers.git"]
+  "plugins": ["/absolute/path/to/reviewed/superpowers"]
 }
 ```
 
-For a local V2 installation, configure the repository directory containing
-`index.js`. OpenCode 2.0.4 and 2.0.7 reject a configured direct JavaScript-file
-path. Discovered plugin symlinks remain supported.
+OpenCode 2.0.4 and 2.0.7 reject a configured direct JavaScript-file path.
+Discovered plugin symlinks remain supported.
+
+### Git-backed OpenCode V1
+
+Replace `REVIEWED_COMMIT_SHA` with the full SHA of the commit you reviewed.
+The package manager fetches this revision from GitHub:
+
+```json
+{
+  "plugin": ["superpowers@git+https://github.com/obra/superpowers.git#REVIEWED_COMMIT_SHA"]
+}
+```
+
+### Git-backed OpenCode V2 (2.0.4 or later)
+
+Use the same reviewed commit with the V2 configuration:
+
+```json
+{
+  "plugins": ["superpowers@git+https://github.com/obra/superpowers.git#REVIEWED_COMMIT_SHA"]
+}
+```
 
 Restart OpenCode. V2 uses the `opencode` command; `opencode2` may be available
-as an alias. The plugin installs through OpenCode's plugin manager and
-registers all skills.
+as an alias. The plugin registers all skills.
 
 Verify by asking: "Tell me about your superpowers"
 
@@ -101,17 +113,17 @@ skills. This behavior is unchanged by the migration.
 
 ## Updating
 
-OpenCode installs Superpowers through a git-backed package spec. Some OpenCode
-and Bun versions pin that resolved git dependency in a lockfile or cache, so a
-restart may not pick up the newest Superpowers commit. If updates do not appear,
-clear OpenCode's package cache or reinstall the plugin.
+For a local installation, point OpenCode at the checkout of the newly reviewed
+commit. For a Git-backed installation, some OpenCode and Bun versions cache
+the resolved dependency. If the plugin still loads the earlier commit after
+you update the spec, clear OpenCode's package cache or reinstall the plugin.
 
-To pin a specific version, add a tag or commit to the spec (same form for the
-V1 `plugin` key and the V2 `plugins` key):
+To update a pinned install, review the new commit and replace the full SHA in
+the spec (same form for the V1 `plugin` key and the V2 `plugins` key):
 
 ```json
 {
-  "plugin": ["superpowers@git+https://github.com/obra/superpowers.git#v7.1.0"]
+  "plugin": ["superpowers@git+https://github.com/obra/superpowers.git#REVIEWED_COMMIT_SHA"]
 }
 ```
 
@@ -202,7 +214,7 @@ the plugin, try installing with system npm and pointing OpenCode at the local
 package:
 
 ```powershell
-npm install superpowers@git+https://github.com/obra/superpowers.git --prefix "$HOME\.config\opencode"
+npm install superpowers@git+https://github.com/obra/superpowers.git#REVIEWED_COMMIT_SHA --prefix "$HOME\.config\opencode"
 ```
 
 Then use the absolute path of the installed package in `opencode.json` for your

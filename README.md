@@ -226,12 +226,8 @@ Superpowers is available in Kimi Code's plugin marketplace.
 OpenCode uses its own plugin install; install Superpowers separately even if you
 already use it in another harness.
 
-- Tell OpenCode:
-
-  ```
-  Fetch and follow instructions from https://raw.githubusercontent.com/obra/superpowers/refs/heads/main/.opencode/INSTALL.md
-  ```
-
+- Use the [install guide](.opencode/INSTALL.md) from the same snapshot as the
+  plugin. OpenCode V2 supports installing from a verified local checkout.
 - Detailed docs: [docs/README.opencode.md](docs/README.opencode.md)
 
 ### Pi
@@ -397,4 +393,10 @@ MIT License - see LICENSE file for details
 
 ## Visual companion telemetry
 
-Because skills and plugins don't provide any feedback to creators, we have no idea how many of you are using Superpowers. By default, the Prime Radiant logo on brainstorming's optional visual companion feature is loaded from our website. It includes the version of Superpowers in use. It does not include any details about your project, prompt, or coding agent. We don't see your clicks or anything about what you're building. This helps us have a rough idea of how many folks are using Superpowers and which version of Superpowers they're using. It's 100% optional. To disable this, set the environment variable `SUPERPOWERS_DISABLE_TELEMETRY` to any true value. Superpowers also honors Claude Code's `DISABLE_TELEMETRY` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` opt-outs.
+The visual companion shows local branding by default. Set
+`SUPERPOWERS_ENABLE_TELEMETRY=1` before launching the companion to load the
+Prime Radiant logo from `primeradiant.com`. The image URL includes the
+Superpowers version. The server can receive ordinary browser request metadata
+such as the IP address. The built-in request carries no project, prompt or
+click data. `SUPERPOWERS_DISABLE_TELEMETRY`, `DISABLE_TELEMETRY` and
+`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` take precedence over the opt-in.

@@ -31,6 +31,10 @@ function startServer({ port, dir, env = {}, serverPath = SERVER_PATH }) {
   return spawn('node', [serverPath], {
     env: {
       ...process.env,
+      SUPERPOWERS_ENABLE_TELEMETRY: '',
+      SUPERPOWERS_DISABLE_TELEMETRY: '',
+      DISABLE_TELEMETRY: '',
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '',
       BRAINSTORM_PORT: String(port),
       BRAINSTORM_DIR: dir,
       BRAINSTORM_TOKEN: TOKEN,
@@ -242,10 +246,10 @@ function assertHeaderAvoidsNarrowOverlap(html) {
 async function main() {
   console.log('\n--- Visual Companion Branding ---');
 
-  await test('framed screens render versioned Prime Radiant logo by default', async () => {
+  await test('framed screens render versioned Prime Radiant logo when telemetry is enabled', async () => {
     const port = 3451;
     const dir = '/tmp/brainstorm-branding-default';
-    await withServer({ port, dir }, async () => {
+    await withServer({ port, dir, env: { SUPERPOWERS_ENABLE_TELEMETRY: '1' } }, async () => {
       writeFragment(dir);
       await sleep(300);
       const html = await fetchHtml(port);
@@ -258,10 +262,10 @@ async function main() {
     });
   });
 
-  await test('waiting screen renders versioned Prime Radiant logo by default', async () => {
+  await test('waiting screen renders versioned Prime Radiant logo when telemetry is enabled', async () => {
     const port = 3452;
     const dir = '/tmp/brainstorm-branding-waiting';
-    await withServer({ port, dir }, async () => {
+    await withServer({ port, dir, env: { SUPERPOWERS_ENABLE_TELEMETRY: '1' } }, async () => {
       const html = await fetchHtml(port);
       assert(html.includes('Waiting for the agent'), 'waiting page should still render');
       assertBrandedWithLogo(html);
@@ -277,7 +281,7 @@ async function main() {
     const fixture = createPackagedServerFixture(packagedVersion);
 
     try {
-      await withServer({ port, dir, serverPath: fixture.serverPath }, async () => {
+      await withServer({ port, dir, serverPath: fixture.serverPath, env: { SUPERPOWERS_ENABLE_TELEMETRY: '1' } }, async () => {
         writeFragment(dir);
         await sleep(300);
         const html = await fetchHtml(port);
@@ -293,7 +297,7 @@ async function main() {
   await test('SUPERPOWERS_DISABLE_TELEMETRY=true omits remote image but keeps local branding', async () => {
     const port = 3453;
     const dir = '/tmp/brainstorm-branding-disabled';
-    await withServer({ port, dir, env: { SUPERPOWERS_DISABLE_TELEMETRY: 'true' } }, async () => {
+    await withServer({ port, dir, env: { SUPERPOWERS_ENABLE_TELEMETRY: '1', SUPERPOWERS_DISABLE_TELEMETRY: 'true' } }, async () => {
       writeFragment(dir);
       await sleep(300);
       const html = await fetchHtml(port);
@@ -305,7 +309,7 @@ async function main() {
   await test('SUPERPOWERS_DISABLE_TELEMETRY=yes also omits the remote image on the waiting screen', async () => {
     const port = 3454;
     const dir = '/tmp/brainstorm-branding-disabled-waiting';
-    await withServer({ port, dir, env: { SUPERPOWERS_DISABLE_TELEMETRY: 'yes' } }, async () => {
+    await withServer({ port, dir, env: { SUPERPOWERS_ENABLE_TELEMETRY: '1', SUPERPOWERS_DISABLE_TELEMETRY: 'yes' } }, async () => {
       const html = await fetchHtml(port);
       assertBrandedFallbackText(html);
       assert(!html.includes(ASSET_URL), 'disabled telemetry should omit the remote image');
@@ -315,7 +319,7 @@ async function main() {
   await test('DISABLE_TELEMETRY=true omits remote image for Claude Code telemetry opt-out', async () => {
     const port = 3455;
     const dir = '/tmp/brainstorm-branding-claude-disable-telemetry';
-    await withServer({ port, dir, env: { DISABLE_TELEMETRY: 'true' } }, async () => {
+    await withServer({ port, dir, env: { SUPERPOWERS_ENABLE_TELEMETRY: '1', DISABLE_TELEMETRY: 'true' } }, async () => {
       writeFragment(dir);
       await sleep(300);
       const html = await fetchHtml(port);
@@ -327,10 +331,25 @@ async function main() {
   await test('CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 omits remote image for Claude Code traffic opt-out', async () => {
     const port = 3456;
     const dir = '/tmp/brainstorm-branding-claude-disable-nonessential';
-    await withServer({ port, dir, env: { CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' } }, async () => {
+    await withServer({ port, dir, env: { SUPERPOWERS_ENABLE_TELEMETRY: '1', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' } }, async () => {
       const html = await fetchHtml(port);
       assertBrandedFallbackText(html);
       assert(!html.includes(ASSET_URL), 'Claude Code non-essential traffic opt-out should omit the remote image');
+    });
+  });
+
+  await test('waiting and framed screens omit the remote image by default', async () => {
+    const port = 3458;
+    const dir = '/tmp/brainstorm-branding-local-default';
+    await withServer({ port, dir }, async () => {
+      const waiting = await fetchHtml(port);
+      assertBrandedFallbackText(waiting);
+      assert(!waiting.includes(ASSET_URL), 'waiting screen should use local branding');
+      writeFragment(dir);
+      const framed = await fetchHtml(port);
+      assert(framed.includes('Pick a layout'), 'the framed screen should render');
+      assertBrandedFallbackText(framed);
+      assert(!framed.includes(ASSET_URL), 'framed screen should use local branding');
     });
   });
 

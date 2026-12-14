@@ -426,46 +426,29 @@ step2_checks_untracked_and_superpowers_dirs() {
     fi
 }
 
-# #2207: once untracked files are committed, a surviving self-ignored
-# .superpowers/sdd/plan-a workspace is invisible to `git status --porcelain
-# -uall`, and plain `git worktree remove` deletes it with exit 0 — which is why
-# Step 6 runs removal only when both Step 2 checks print nothing.
-removal_deletes_superpowers_without_gate() {
-    local untracked superpowers remove repo wt out_u out_sp out rc
-    untracked="$(skill_fence "$FINISHING_SKILL" "$UNTRACKED_CHECK")"
-    superpowers="$(skill_fence "$FINISHING_SKILL" "$SUPERPOWERS_CHECK")"
+# The cleanup block must preserve ignored user files and remove a clean checkout.
+removal_preserves_ignored_files() {
+    local remove repo wt out rc
     remove="$(skill_fence "$FINISHING_SKILL" "$CLEANUP_HEADING")"
-    if [[ -z "$untracked" || -z "$superpowers" || -z "$remove" ]]; then
-        fail "missing Step 2 or Step 6 bash fence in finishing-a-development-branch"
-        return
-    fi
-
     repo="$CASE_DIR/repo"
-    finishing_fixture "$repo" $'.worktrees/\n'
+    finishing_fixture "$repo" $'.worktrees/\n.env.local\n'
     wt="$repo/.worktrees/feat"
-    mkdir -p "$wt/.superpowers/sdd/plan-a"
-    printf '*\n' >"$wt/.superpowers/sdd/.gitignore"
-    printf '# SDD ledger\n' >"$wt/.superpowers/sdd/plan-a/progress.md"
-    printf 'notes\n' >"$wt/NOTES.md"
-    git -C "$wt" add NOTES.md
-    fixture_commit "$wt" "add notes"
-
-    out_u="$(cd "$wt" && bash -c "$untracked")"
-    out_sp="$(cd "$wt" && bash -c "$superpowers")"
-    if [[ -z "$out_u" && "$out_sp" == ".superpowers/sdd/plan-a" ]]; then
-        pass "git status omits the self-ignored plan workspace, and the second Step 2 check catches it"
-    else
-        fail "git status omits the self-ignored plan workspace, and the second Step 2 check catches it"
-        echo "    first fence: '$out_u', second fence: '$out_sp'"
-    fi
+    printf 'DUMMY=fixture\n' >"$wt/.env.local"
 
     rc=0
     out="$(cd "$repo" && WORKTREE_PATH="$wt" bash -e -c "$remove" 2>&1)" || rc=$?
-    if [[ "$rc" -eq 0 && -z "$out" && ! -e "$wt/.superpowers/sdd/plan-a/progress.md" ]]; then
-        pass "plain git worktree remove exits 0 and deletes .superpowers/ without refusing"
+    if [[ "$rc" -ne 0 && "$out" == ".env.local" && -f "$wt/.env.local" ]]; then
+        pass "cleanup lists and preserves the ignored file"
     else
-        fail "plain git worktree remove exits 0 and deletes .superpowers/ without refusing (exit $rc)"
-        echo "    got: $out"
+        fail "cleanup lists and preserves the ignored file (exit $rc)"
+        return
+    fi
+
+    rm "$wt/.env.local"
+    if (cd "$repo" && WORKTREE_PATH="$wt" bash -e -c "$remove") && [[ ! -e "$wt" ]]; then
+        pass "cleanup still removes a clean checkout"
+    else
+        fail "cleanup still removes a clean checkout"
     fi
 }
 
@@ -501,7 +484,7 @@ run_case base_check_states
 run_case creation_snippet_keeps_path_under_zsh
 run_case poetry_install_only_for_poetry_projects
 run_case step2_checks_untracked_and_superpowers_dirs
-run_case removal_deletes_superpowers_without_gate
+run_case removal_preserves_ignored_files
 run_case removal_refuses_untracked
 
 echo ""
